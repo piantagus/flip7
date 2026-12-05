@@ -3121,7 +3121,15 @@ function RankingsScreen({ data, onBack, tx, lang }) {
     };
   }, []);
   const tabs = [
-    { id: 'wins', label: tx('rk_wins'), icon: Trophy, sort: (a, b) => b.wins - a.wins, value: p => p.wins, suf: '' },
+    {
+      id: 'wins',
+      label: tx('rk_wins'),
+      icon: Trophy,
+      // Desempate: mismas ganadas en menos partidas (mayor eficacia) va primero.
+      sort: (a, b) => (b.wins - a.wins) || (efficaciaPct(b) - efficaciaPct(a)),
+      value: p => p.wins,
+      suf: '',
+    },
     {
       id: 'eff',
       label: tx('rk_eff'),
@@ -3141,7 +3149,12 @@ function RankingsScreen({ data, onBack, tx, lang }) {
   const at = tabs.find(t => t.id === tab);
   const sorted = [...players].sort(at.sort);
   // El puesto se calcula sobre la tabla completa: filtrar solo oculta filas, no renumera.
-  const globalRank = new Map(sorted.map((p, i) => [p.name, i + 1]));
+  // Empate real (el sort de la pestaña devuelve 0, desempates incluidos) → mismo puesto, estilo 1,1,3.
+  const globalRank = new Map();
+  sorted.forEach((p, i) => {
+    const tied = i > 0 && at.sort(sorted[i - 1], p) === 0;
+    globalRank.set(p.name, tied ? globalRank.get(sorted[i - 1].name) : i + 1);
+  });
   const filtered = selectedNames.length > 0 ? sorted.filter(p => selectedNames.includes(p.name)) : sorted;
 
   const qq = foldForMatch(query.trim());
