@@ -3140,6 +3140,8 @@ function RankingsScreen({ data, onBack, tx, lang }) {
   ];
   const at = tabs.find(t => t.id === tab);
   const sorted = [...players].sort(at.sort);
+  // El puesto se calcula sobre la tabla completa: filtrar solo oculta filas, no renumera.
+  const globalRank = new Map(sorted.map((p, i) => [p.name, i + 1]));
   const filtered = selectedNames.length > 0 ? sorted.filter(p => selectedNames.includes(p.name)) : sorted;
 
   const qq = foldForMatch(query.trim());
@@ -3259,7 +3261,7 @@ function RankingsScreen({ data, onBack, tx, lang }) {
         {filtered.map((p, i) => (
           <div key={p.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 2px', borderBottom: i < filtered.length - 1 ? `1.5px dashed ${C.navy}12` : 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <RankBadge rank={i + 1} />
+              <RankBadge rank={globalRank.get(p.name)} />
               <div style={{ fontFamily: F.display, fontSize: 13, color: C.navy, textAlign: 'left', minWidth: 0 }}>{formatDisplayName(p.name)}</div>
             </div>
             {/* Mismo formato en todas las pestañas: valor grande a la derecha y debajo ganadas · partidas. */}
