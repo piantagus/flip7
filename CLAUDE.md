@@ -42,6 +42,12 @@ The file is organized top-to-bottom as: design tokens → Supabase data layer �
 - Saved player names (`players` table) are separate from stats — deleting a saved player triggers `executeCascadePlayerDelete`, which also strips that player out of (or deletes) every historical game that included them, then stats are recalculated.
 - The in-progress `game` object (players, `rounds`, running `totals`, `targetScore`, optional `tiebreak`) lives only in React state + `localStorage` until it's finished, at which point it's shape-shifted via `toGameInsertRow` and inserted into Supabase.
 
+### Analytics
+
+[src/analytics.js](src/analytics.js) records anonymous usage into the `analytics_events` table: one delegated click listener picks up any element with `data-track="id"` (or the `track` prop on `Btn`/`OptionRow`), plus `trackScreen`/`trackGame` calls in `App()`. It must never include names, emails or scores, and failures are silently dropped. **When adding a button**, give it an id, add it to `TRACKED`, and add `trk_<id>` to `LEX` (`es` and `en`); new screens also need `scr_<screen>`.
+
+`AnalyticsScreen` reads only the aggregated `analytics_summary` RPC, which checks `app_admins` in the database. Events are tagged by `env` (production / preview / dev), and each deployment shows only its own. Schema: [supabase/2026-12-analytics.sql](supabase/2026-12-analytics.sql).
+
 ### Supabase credentials
 
 `SUPABASE_URL` / `SUPABASE_ANON_KEY` are hardcoded at the top of `App.jsx` (anon/public key, intentional for a client-only app with a public anon key policy) — not read from env vars.

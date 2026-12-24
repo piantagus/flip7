@@ -3,6 +3,7 @@ import { Trophy, Plus, X, ArrowLeft, Crown, Users, Target, BarChart3, RotateCcw,
 import confetti from 'canvas-confetti';
 import { createClient } from '@supabase/supabase-js';
 import { Tx, SPICY } from './i18n.js';
+import { startAnalytics, setAnalyticsLang, trackScreen, trackGame, TRACKED, ANALYTICS_ENV } from './analytics.js';
 
 const SUPABASE_URL = 'https://bztyusclkfsydrrbpdey.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6dHl1c2Nsa2ZzeWRycmJwZGV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc5Mzk1NjEsImV4cCI6MjA5MzUxNTU2MX0.on73TbG44Xqsu6D6FEtgUaILhKikdZlCO9kExqHBl8g';
@@ -522,7 +523,7 @@ function Card({ children, style = {}, glow = false, depth = 5 }) {
   );
 }
 
-function Btn({ children, onClick, disabled, variant = 'primary', style = {}, icon: Icon, flat = false }) {
+function Btn({ children, onClick, disabled, variant = 'primary', style = {}, icon: Icon, flat = false, track }) {
   const styles = {
     primary: {
       background: `linear-gradient(180deg, ${C.yellowBright} 0%, ${C.yellow} 50%, ${C.yellowDark} 100%)`,
@@ -543,7 +544,7 @@ function Btn({ children, onClick, disabled, variant = 'primary', style = {}, ico
   };
   const s = styles[variant] || styles.primary;
   return (
-    <button onClick={onClick} disabled={disabled} style={{
+    <button data-track={track} onClick={onClick} disabled={disabled} style={{
       width: flat ? '100%' : 'calc(100% - 4px)', marginRight: flat ? 0 : 4, borderRadius: 14, padding: '14px 20px',
       fontFamily: F.display, fontSize: 16, letterSpacing: '1px',
       cursor: disabled ? 'not-allowed' : 'pointer',
@@ -561,7 +562,7 @@ function HeaderBar({ onBack, title, right }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
       {onBack && (
-        <button onClick={onBack} style={{
+        <button data-track="nav.back" onClick={onBack} style={{
           background: C.cream, border: `3px solid ${C.navy}`, borderRadius: 12, width: 42, height: 42,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
           boxShadow: shadowSm(), color: C.navy
@@ -617,9 +618,9 @@ function Badge({ text, color = C.red }) {
   );
 }
 
-function OptionRow({ icon: Icon, title, subtitle, onClick, danger = false }) {
+function OptionRow({ icon: Icon, title, subtitle, onClick, danger = false, track }) {
   return (
-    <button type="button" onClick={onClick} style={{
+    <button type="button" data-track={track} onClick={onClick} style={{
       width: '100%',
       background: danger ? `${C.red}12` : C.creamLight,
       border: `3px solid ${danger ? C.red : C.navy}`,
@@ -825,12 +826,12 @@ function AuthOverlay({ session, onClose, tx, playerNames = [] }) {
 
 // ═══════ SCREENS ═══════
 
-function HomeScreen({ data, onNewGame, onRankings, onHistory, onPlayers, onRules, lang, setLang, tx, session, onOpenAuth }) {
+function HomeScreen({ data, onNewGame, onRankings, onHistory, onPlayers, onRules, lang, setLang, tx, session, onOpenAuth, onAnalytics }) {
   const [langOpen, setLangOpen] = useState(false);
   return (
     <PageBg showEric={true} footerLink>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button type="button" onClick={onOpenAuth} style={{
+        <button type="button" data-track="home.account" onClick={onOpenAuth} style={{
           display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '70%',
           background: session ? C.yellow : C.navy, color: session ? C.navy : C.cream,
           border: `2px solid ${session ? C.navy : C.yellow}`, borderRadius: 999,
@@ -908,12 +909,13 @@ function HomeScreen({ data, onNewGame, onRankings, onHistory, onPlayers, onRules
       </Card>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}>
-        <Btn onClick={onNewGame} icon={CardsIcon} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_new_game')}</Btn>
-        <Btn onClick={onRankings} variant="secondary" icon={Trophy} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_rankings')}</Btn>
-        <Btn onClick={onHistory} variant="secondary" icon={History} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_history')}</Btn>
-        <Btn onClick={onPlayers} variant="secondary" icon={Users} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_players')}</Btn>
-        <Btn onClick={onRules} variant="secondary" icon={BookOpen} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_rules')}</Btn>
-        <Btn onClick={() => setLangOpen(true)} variant="secondary" icon={Languages} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_language')}</Btn>
+        <Btn track="home.new_game" onClick={onNewGame} icon={CardsIcon} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_new_game')}</Btn>
+        <Btn track="home.rankings" onClick={onRankings} variant="secondary" icon={Trophy} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_rankings')}</Btn>
+        <Btn track="home.history" onClick={onHistory} variant="secondary" icon={History} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_history')}</Btn>
+        <Btn track="home.players" onClick={onPlayers} variant="secondary" icon={Users} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_players')}</Btn>
+        <Btn track="home.rules" onClick={onRules} variant="secondary" icon={BookOpen} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_rules')}</Btn>
+        <Btn track="home.language" onClick={() => setLangOpen(true)} variant="secondary" icon={Languages} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_language')}</Btn>
+        {onAnalytics && <Btn onClick={onAnalytics} variant="secondary" icon={BarChart3} style={{ fontSize: 18, padding: '12px 20px' }}>{tx('home_analytics')}</Btn>}
       </div>
 
       {langOpen && (
@@ -1022,7 +1024,7 @@ function TargetPickerOverlay({ onCancel, onConfirm, tx }) {
               <button
                 key={v}
                 type="button"
-                onClick={() => { setSelectedVal(v); setCustomOpen(false); }}
+                data-track="target.preset" onClick={() => { setSelectedVal(v); setCustomOpen(false); }}
                 style={{
                   position: 'relative',
                   background: isSel ? C.yellow : C.cream,
@@ -1041,7 +1043,7 @@ function TargetPickerOverlay({ onCancel, onConfirm, tx }) {
         {!customOpen ? (
           <button
             type="button"
-            onClick={() => { setCustomOpen(true); setCustomVal(''); }}
+            data-track="target.custom" onClick={() => { setCustomOpen(true); setCustomVal(''); }}
             style={{
               width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               background: 'transparent', border: `2px dashed ${C.navy}60`, borderRadius: 10,
@@ -1066,7 +1068,7 @@ function TargetPickerOverlay({ onCancel, onConfirm, tx }) {
           />
         )}
 
-        <Btn onClick={handleConfirm} disabled={confirmDisabled} style={{ marginBottom: 10, gap: 6, fontSize: 15 }}>
+        <Btn track="target.confirm" onClick={handleConfirm} disabled={confirmDisabled} style={{ marginBottom: 10, gap: 6, fontSize: 15 }}>
           {tx('setup_start')}
           <span style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -1074,7 +1076,7 @@ function TargetPickerOverlay({ onCancel, onConfirm, tx }) {
             fontFamily: F.display, fontSize: 16, padding: '5px 12px',
           }}>{customOpen ? (customVal || '—') : selectedVal} {tx('go_pts')}</span>
         </Btn>
-        <button type="button" onClick={onCancel} style={{ width: '100%', background: 'transparent', border: 'none', color: C.inkSoft, fontFamily: F.body, fontSize: 14, fontWeight: 600, padding: '4px 0', cursor: 'pointer' }}>{tx('setup_cancel')}</button>
+        <button type="button" data-track="target.cancel" onClick={onCancel} style={{ width: '100%', background: 'transparent', border: 'none', color: C.inkSoft, fontFamily: F.body, fontSize: 14, fontWeight: 600, padding: '4px 0', cursor: 'pointer' }}>{tx('setup_cancel')}</button>
       </Card>
     </Overlay>
   );
@@ -1195,7 +1197,7 @@ function SetupScreen({ data, selected, setSelected, onStart, onBack, onSavePlaye
       }}>
       <HeaderBar title={tx('setup_title')} onBack={handleBack} />
 
-      <Btn onClick={handleTryStart} disabled={selected.length < 2} style={{ marginTop: -10, marginBottom: 8, padding: '8px 18px', fontSize: 14, gap: 6, minHeight: 44, boxSizing: 'border-box' }}>
+      <Btn track="setup.start" onClick={handleTryStart} disabled={selected.length < 2} style={{ marginTop: -10, marginBottom: 8, padding: '8px 18px', fontSize: 14, gap: 6, minHeight: 44, boxSizing: 'border-box' }}>
         {selected.length < 2 ? (
           selected.length === 0 ? tx('setup_need2') : tx('setup_need1')
         ) : (
@@ -1224,7 +1226,7 @@ function SetupScreen({ data, selected, setSelected, onStart, onBack, onSavePlaye
       ) : (
         <button
           type="button"
-          onClick={() => { if (!scrolled) setShowSelectedList(v => !v); }}
+          data-track="setup.selected_list" onClick={() => { if (!scrolled) setShowSelectedList(v => !v); }}
           style={{
             display: 'flex', alignItems: 'center', gap: 10, width: '100%',
             background: C.navy, border: `3px solid ${C.cream}`, borderRadius: 12,
@@ -1318,7 +1320,7 @@ function SetupScreen({ data, selected, setSelected, onStart, onBack, onSavePlaye
                     onMouseEnter={() => setSuggestionHoverIdx(idx)}
                     onTouchStart={() => setSuggestionHoverIdx(idx)}
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => pickSavedSuggestion(p)}
+                    data-track="setup.pick_saved" onClick={() => pickSavedSuggestion(p)}
                     style={{
                       width: '100%',
                       textAlign: 'left',
@@ -1346,7 +1348,7 @@ function SetupScreen({ data, selected, setSelected, onStart, onBack, onSavePlaye
           </div>
           <button
             type="button"
-            onClick={addNew}
+            data-track="setup.add_name" onClick={addNew}
             style={{
               flexShrink: 0,
               height: 44,
@@ -1375,7 +1377,7 @@ function SetupScreen({ data, selected, setSelected, onStart, onBack, onSavePlaye
       {!session && selected.length === 0 && (
         <button
           type="button"
-          onClick={onRequireAuth}
+          data-track="setup.repeat_locked" onClick={onRequireAuth}
           style={{
             display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', cursor: 'pointer',
             background: `${C.navy}12`, border: `3px solid ${C.navy}55`, borderRadius: 12,
@@ -1404,7 +1406,7 @@ function SetupScreen({ data, selected, setSelected, onStart, onBack, onSavePlaye
       {showLastGameReplay && (
         <button
           type="button"
-          onClick={() => { setSelected([...lastGame.players].sort(byName)); setShowSelectedList(true); }}
+          data-track="setup.repeat_last" onClick={() => { setSelected([...lastGame.players].sort(byName)); setShowSelectedList(true); }}
           style={{
             display: 'flex', alignItems: 'center', gap: 10, width: 'calc(100% - 3px)', textAlign: 'left', cursor: 'pointer',
             background: C.cream, border: `3px solid ${C.navy}`, borderRadius: 12,
@@ -1468,7 +1470,7 @@ function SetupScreen({ data, selected, setSelected, onStart, onBack, onSavePlaye
                     <button
                       key={p}
                       type="button"
-                      onClick={() => toggle(p)}
+                      data-track="setup.pick_saved" onClick={() => toggle(p)}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -1628,7 +1630,7 @@ function PlayersScreen({ data, onBack, onDeleteSavedPlayer, onRenameSavedPlayer,
                     }}>{formatDisplayName(p)}</span>
                     <button
                       type="button"
-                      onClick={() => (canEdit ? setActionsFor(p) : onRequireAuth())}
+                      data-track="players.actions" onClick={() => (canEdit ? setActionsFor(p) : onRequireAuth())}
                       aria-label={canEdit ? tx('players_actions_edit') : tx('auth_locked')}
                       style={{
                         flexShrink: 0, border: 'none', borderLeft: `1px solid ${C.navy}18`,
@@ -1655,8 +1657,8 @@ function PlayersScreen({ data, onBack, onDeleteSavedPlayer, onRenameSavedPlayer,
             <div style={{ fontFamily: F.display, fontSize: 16, color: C.navy }}>{formatDisplayName(actionsFor)}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <OptionRow icon={Edit3} title={tx('players_actions_edit')} subtitle={tx('players_actions_edit_sub')} onClick={() => { const p = actionsFor; setActionsFor(null); openRename(p); }} />
-            <OptionRow icon={Trash2} title={tx('players_actions_delete')} onClick={() => { const p = actionsFor; setActionsFor(null); handleTryDelete(p); }} danger />
+            <OptionRow track="players.rename" icon={Edit3} title={tx('players_actions_edit')} subtitle={tx('players_actions_edit_sub')} onClick={() => { const p = actionsFor; setActionsFor(null); openRename(p); }} />
+            <OptionRow track="players.delete" icon={Trash2} title={tx('players_actions_delete')} onClick={() => { const p = actionsFor; setActionsFor(null); handleTryDelete(p); }} danger />
           </div>
           <div style={{ marginTop: 12 }}><Btn onClick={() => setActionsFor(null)} variant="secondary" style={{ fontSize: 14 }}>{tx('setup_cancel')}</Btn></div>
         </Card></Overlay>
@@ -1771,7 +1773,7 @@ function RulesScreen({ onBack, tx, fromGame = false }) {
               textShadow: `2px 2px 0 ${C.navyDark}, -1px -1px 0 ${C.navy}`,
               WebkitTextStroke: `1px ${C.navy}`, paintOrder: 'stroke fill'
             }}>{tx('rules_title')}</div>
-            <button type="button" onClick={onBack} style={{
+            <button type="button" data-track="nav.back" onClick={onBack} style={{
               background: C.yellow, border: `3px solid ${C.navy}`, borderRadius: 12,
               padding: '9px 16px', fontFamily: F.display, fontSize: 12, letterSpacing: '1px',
               color: C.navy, cursor: 'pointer', boxShadow: shadowSm(), marginRight: 3, flexShrink: 0, whiteSpace: 'nowrap',
@@ -2103,7 +2105,7 @@ function GameScreen({ game, scores, setScores, onCloseRound, onAbandon, onChange
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, marginBottom: 8 }}>
         <button
           type="button"
-          onClick={() => { setSelectRoundBack(null); setModal('selectRound'); }}
+          data-track="game.round_header" onClick={() => { setSelectRoundBack(null); setModal('selectRound'); }}
           aria-label={tx('game_opt_edit')}
           className="hdrBtn"
           style={{
@@ -2121,6 +2123,7 @@ function GameScreen({ game, scores, setScores, onCloseRound, onAbandon, onChange
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <button
             type="button"
+            data-track="game.options"
             onClick={() => setModal('options')}
             aria-label={tx('game_options')}
             className="hdrBtn"
@@ -2181,7 +2184,7 @@ function GameScreen({ game, scores, setScores, onCloseRound, onAbandon, onChange
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                   <button
                     type="button"
-                    onClick={() => activateScoreCell(idx)}
+                    data-track="game.score_cell" onClick={() => activateScoreCell(idx)}
                     aria-label={`${tx('game_score_round')} ${formatDisplayName(p)}`}
                     style={{
                       width: 52,
@@ -2204,7 +2207,7 @@ function GameScreen({ game, scores, setScores, onCloseRound, onAbandon, onChange
                   >{scores[p] || '-'}</button>
                   <button
                     type="button"
-                    onClick={() => setScores({ ...scores, [p]: '0' })}
+                    data-track="game.bust" onClick={() => setScores({ ...scores, [p]: '0' })}
                     aria-label="0"
                     style={{
                       background: isZeroEntered ? C.red : C.cream,
@@ -2251,7 +2254,7 @@ function GameScreen({ game, scores, setScores, onCloseRound, onAbandon, onChange
               style={{ padding: '12px 8px', gap: 6, background: 'transparent', boxShadow: 'none', border: `4px dashed ${C.navy}66`, color: C.navy, opacity: 0.75, textShadow: 'none', fontSize: 'clamp(10px, 3.3vw, 15px)', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}
             >{missingScoreCount === 1 ? tx('game_missing_one') : tx('game_missing_many', { n: missingScoreCount })}</Btn>
           ) : (
-            <Btn onClick={handleCloseRound} icon={Zap} style={{ padding: '10px' }}>{tx('game_add_round')} {String(roundNum).padStart(2, '0')}</Btn>
+            <Btn track="game.close_round" onClick={handleCloseRound} icon={Zap} style={{ padding: '10px' }}>{tx('game_add_round')} {String(roundNum).padStart(2, '0')}</Btn>
           )}
           </div>
         </div>
@@ -2351,12 +2354,12 @@ function GameScreen({ game, scores, setScores, onCloseRound, onAbandon, onChange
             <div style={{ fontFamily: F.display, fontSize: 16, color: C.navy }}>{tx('game_opt_h')}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <OptionRow icon={Target} title={tx('game_opt_target')} subtitle={tx('game_opt_target_sub', { n: target })} onClick={() => { setPendingTarget(null); setModal('target'); }} />
-            <OptionRow icon={Edit3} title={tx('game_opt_edit')} subtitle={tx('game_opt_edit_sub')} onClick={() => { setSelectRoundBack('options'); setModal('selectRound'); }} />
-            <OptionRow icon={UserPlus} title={tx('game_opt_add')} subtitle={tx('game_opt_add_sub')} onClick={() => { setModal('addPlayer'); setNewPlayerName(''); setNewPlayerPoints('0'); setNewPlayerCustomPts(''); setSuppressAddPlayerSuggestions(false); setAddPlayerSuggestionHoverIdx(null); }} />
-            <OptionRow icon={RotateCcw} title={tx('game_opt_reset')} subtitle={tx('game_opt_reset_sub')} onClick={() => { setConfirmCountdown(2); setModal('reset'); }} />
-            <OptionRow icon={BookOpen} title={tx('game_opt_rules')} subtitle={tx('game_opt_rules_sub')} onClick={() => { setModal(null); onViewRules(); }} />
-            <OptionRow icon={X} title={tx('game_opt_leave')} subtitle={tx('game_opt_leave_sub')} onClick={() => { setConfirmCountdown(1); setModal('confirmAbandon'); }} danger />
+            <OptionRow track="options.target" icon={Target} title={tx('game_opt_target')} subtitle={tx('game_opt_target_sub', { n: target })} onClick={() => { setPendingTarget(null); setModal('target'); }} />
+            <OptionRow track="options.edit_round" icon={Edit3} title={tx('game_opt_edit')} subtitle={tx('game_opt_edit_sub')} onClick={() => { setSelectRoundBack('options'); setModal('selectRound'); }} />
+            <OptionRow track="options.add_player" icon={UserPlus} title={tx('game_opt_add')} subtitle={tx('game_opt_add_sub')} onClick={() => { setModal('addPlayer'); setNewPlayerName(''); setNewPlayerPoints('0'); setNewPlayerCustomPts(''); setSuppressAddPlayerSuggestions(false); setAddPlayerSuggestionHoverIdx(null); }} />
+            <OptionRow track="options.reset" icon={RotateCcw} title={tx('game_opt_reset')} subtitle={tx('game_opt_reset_sub')} onClick={() => { setConfirmCountdown(2); setModal('reset'); }} />
+            <OptionRow track="options.rules" icon={BookOpen} title={tx('game_opt_rules')} subtitle={tx('game_opt_rules_sub')} onClick={() => { setModal(null); onViewRules(); }} />
+            <OptionRow track="options.leave" icon={X} title={tx('game_opt_leave')} subtitle={tx('game_opt_leave_sub')} onClick={() => { setConfirmCountdown(1); setModal('confirmAbandon'); }} danger />
           </div>
           <div style={{ marginTop: 12 }}><Btn onClick={() => setModal(null)} variant="secondary" style={{ fontSize: 14 }}>{tx('game_close')}</Btn></div>
         </Card></Overlay>
@@ -2769,8 +2772,8 @@ function GameScreen({ game, scores, setScores, onCloseRound, onAbandon, onChange
             boxShadow: `5px 0 0 ${C.navyDark}`,
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 0, marginBottom: -3, position: 'relative', zIndex: 2 }}>
-              <button type="button" onClick={() => setKeypadMode('digits')} style={tabStyle(keypadMode === 'digits')}>123</button>
-              <button type="button" onClick={() => setKeypadMode('cards')} style={tabStyle(keypadMode === 'cards')} aria-label="Anotador de cartas">
+              <button type="button" data-track="game.keypad_digits" onClick={() => setKeypadMode('digits')} style={tabStyle(keypadMode === 'digits')}>123</button>
+              <button type="button" data-track="game.keypad_cards" onClick={() => setKeypadMode('cards')} style={tabStyle(keypadMode === 'cards')} aria-label="Anotador de cartas">
                 <Calculator size={15} strokeWidth={2.5} color={keypadMode === 'cards' ? C.navy : C.creamLight} />
               </button>
             </div>
@@ -2940,15 +2943,15 @@ function GameOverScreen({ game, onHome, onRematchSame, onRematchEdit, tx }) {
           </div>
         ))}
       </Card>
-      <Btn onClick={() => setRematchMenuOpen(true)} icon={RotateCcw} style={{ marginBottom: 10 }}>{tx('go_replay')}</Btn>
-      <Btn onClick={onHome} variant="secondary" icon={CardsIcon}>{tx('go_new')}</Btn>
+      <Btn track="gameover.replay" onClick={() => setRematchMenuOpen(true)} icon={RotateCcw} style={{ marginBottom: 10 }}>{tx('go_replay')}</Btn>
+      <Btn track="gameover.home" onClick={onHome} variant="secondary" icon={CardsIcon}>{tx('go_new')}</Btn>
 
       {rematchMenuOpen && (
         <Overlay>
           <Card style={{ padding: 20, maxWidth: 340, width: '100%' }}>
             <div style={{ fontFamily: F.display, fontSize: 16, color: C.navy, marginBottom: 14 }}>{tx('go_replay')}</div>
-            <Btn onClick={() => { setRematchMenuOpen(false); onRematchSame(); }} icon={RotateCcw} style={{ marginBottom: 10 }}>{tx('go_same_players')}</Btn>
-            <Btn onClick={() => { setRematchMenuOpen(false); onRematchEdit(); }} variant="secondary" icon={Edit3} style={{ marginBottom: 10 }}>{tx('go_edit_players')}</Btn>
+            <Btn track="gameover.same_players" onClick={() => { setRematchMenuOpen(false); onRematchSame(); }} icon={RotateCcw} style={{ marginBottom: 10 }}>{tx('go_same_players')}</Btn>
+            <Btn track="gameover.edit_players" onClick={() => { setRematchMenuOpen(false); onRematchEdit(); }} variant="secondary" icon={Edit3} style={{ marginBottom: 10 }}>{tx('go_edit_players')}</Btn>
             <Btn onClick={() => setRematchMenuOpen(false)} variant="secondary" style={{ fontSize: 14 }}>{tx('setup_cancel')}</Btn>
           </Card>
         </Overlay>
@@ -3216,7 +3219,7 @@ function RankingsScreen({ data, onBack, tx, lang }) {
                 type="button"
                 role="option"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pickName(nm)}
+                data-track="rankings.filter" onClick={() => pickName(nm)}
                 style={{
                   width: '100%', textAlign: 'left', border: 'none',
                   borderBottom: idx === matchSuggestions.length - 1 ? 'none' : '1px solid rgba(0, 0, 128, 0.12)',
@@ -3259,7 +3262,7 @@ function RankingsScreen({ data, onBack, tx, lang }) {
         {tabs.map(t => {
           const active = t.id === tab; const I = t.icon;
           return (
-            <button key={t.id} onClick={() => setTab(t.id)} style={{ background: active ? C.yellow : C.tealDark, color: active ? C.navy : C.cream, border: `3px solid ${active ? C.navy : C.cream}40`, borderRadius: 10, padding: '10px 14px', fontFamily: F.display, fontSize: 13, cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button key={t.id} data-track="rankings.tab" onClick={() => setTab(t.id)} style={{ background: active ? C.yellow : C.tealDark, color: active ? C.navy : C.cream, border: `3px solid ${active ? C.navy : C.cream}40`, borderRadius: 10, padding: '10px 14px', fontFamily: F.display, fontSize: 13, cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
               <I size={16} strokeWidth={2.5} /> {t.label}
             </button>
           );
@@ -3374,7 +3377,7 @@ function HistoryScreen({ data, onBack, onDelete, tx, lang, canEdit, onRequireAut
         <HeaderBar title={tx('hist_title')} onBack={onBack} right={
           <button
             type="button"
-            onClick={() => setFilterOpen(v => !v)}
+            data-track="history.filter" onClick={() => setFilterOpen(v => !v)}
             aria-label={tx('hist_filter_ph')}
             style={{
               flexShrink: 0, width: 42, height: 42, borderRadius: 12,
@@ -3479,9 +3482,9 @@ function HistoryScreen({ data, onBack, onDelete, tx, lang, canEdit, onRequireAut
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Calendar size={11} /><span style={{ fontSize: 11, fontFamily: F.body, color: C.inkSoft }}>{fmtDate(g.date, lang)}</span></div>
                 {canEdit ? (
-                  <button onClick={() => { setDeleteStep(1); setDeleteCountdown(2); setConfirmDelete(g); }} style={{ background: 'transparent', border: 'none', color: C.red }}><Trash2 size={14} /></button>
+                  <button data-track="history.delete" onClick={() => { setDeleteStep(1); setDeleteCountdown(2); setConfirmDelete(g); }} style={{ background: 'transparent', border: 'none', color: C.red }}><Trash2 size={14} /></button>
                 ) : (
-                  <button onClick={onRequireAuth} aria-label={tx('auth_locked')} style={{ background: 'transparent', border: 'none', color: C.inkSoft, opacity: 0.7 }}><Lock size={14} /></button>
+                  <button data-track="history.delete_locked" onClick={onRequireAuth} aria-label={tx('auth_locked')} style={{ background: 'transparent', border: 'none', color: C.inkSoft, opacity: 0.7 }}><Lock size={14} /></button>
                 )}
               </div>
               {r.map((p, i) => (
@@ -3526,6 +3529,158 @@ function HistoryScreen({ data, onBack, onDelete, tx, lang, canEdit, onRequireAut
   );
 }
 
+/** Barra horizontal proporcional al máximo, con etiqueta y valor en texto. */
+function UsageBar({ label, value, max }) {
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontFamily: F.body, fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 3 }}>
+        <span>{label}</span><span>{value}</span>
+      </div>
+      <div style={{ height: 8, background: C.creamDark, borderRadius: 4 }}>
+        <div style={{ height: '100%', width: `${max > 0 ? (value / max) * 100 : 0}%`, minWidth: value > 0 ? 4 : 0, background: C.navy, borderRadius: 4 }} />
+      </div>
+    </div>
+  );
+}
+
+function AnalyticsSection({ title, hint, children }) {
+  return (
+    <Card style={{ padding: 16, marginBottom: 16 }}>
+      <div style={{ fontFamily: F.display, fontSize: 14, color: C.navy, letterSpacing: '1px', marginBottom: hint ? 4 : 12 }}>{title}</div>
+      {hint && <div style={{ fontFamily: F.body, fontSize: 12, color: C.inkSoft, lineHeight: 1.45, marginBottom: 12 }}>{hint}</div>}
+      {children}
+    </Card>
+  );
+}
+
+/** Solo admin. Los datos llegan ya resumidos desde la base; acá no se leen eventos sueltos ni mails. */
+function AnalyticsScreen({ onBack, tx, lang }) {
+  const [days, setDays] = useState(30);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState(null); // { key, data } | { key, error }
+  const key = `${days}-${attempt}`;
+
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('analytics_summary', { p_days: days, p_env: ANALYTICS_ENV }).then(({ data, error }) => {
+      if (alive) setResult(error ? { key, error: true } : { key, data });
+    });
+    return () => { alive = false; };
+  }, [days, key]);
+
+  const ready = result?.key === key;
+  const d = ready ? result.data : null;
+  const label = (id) => tx(`trk_${id}`);
+  const screenLabel = (id) => tx(`scr_${id}`);
+  const bodyStyle = { fontFamily: F.body, fontSize: 13, color: C.inkSoft, lineHeight: 1.5 };
+  const fmtSecs = (s) => (s == null ? '–' : s < 60 ? `${s} s` : `${Math.round(s / 60)} min`);
+
+  const used = d ? TRACKED.filter(id => d.clicks[id] > 0).sort((a, b) => d.clicks[b] - d.clicks[a]) : [];
+  const unused = d ? TRACKED.filter(id => !d.clicks[id]) : [];
+  const stats = d ? [
+    ['an_registered', d.users.registered], ['an_emails', d.users.confirmed],
+    ['an_devices', d.devices], ['an_visits', d.visits],
+  ] : [];
+
+  return (
+    <PageBg>
+      <HeaderBar title={tx('an_title')} onBack={onBack} />
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        {[7, 30, 90].map(n => (
+          <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)} style={{
+            flex: 1, minHeight: 44, borderRadius: 10, cursor: 'pointer', fontFamily: F.display, fontSize: 13,
+            background: days === n ? C.yellow : C.cream, color: C.navy, border: `3px solid ${C.navy}`,
+          }}>{tx('an_days', { n })}</button>
+        ))}
+      </div>
+
+      {ANALYTICS_ENV !== 'production' && (
+        <div style={{ background: C.yellow, border: `3px solid ${C.navy}`, borderRadius: 10, padding: '8px 12px', marginBottom: 16, fontFamily: F.body, fontSize: 13, fontWeight: 600, color: C.navy }}>{tx('an_test_env')}</div>
+      )}
+
+      {!ready && <Card style={{ padding: 20 }}><div style={bodyStyle}>{tx('loading')}</div></Card>}
+      {ready && result.error && (
+        <Card style={{ padding: 20 }}>
+          <div style={{ ...bodyStyle, marginBottom: 12 }}>{tx('an_error')}</div>
+          <Btn onClick={() => setAttempt(a => a + 1)} style={{ fontSize: 14 }}>{tx('an_retry')}</Btn>
+        </Card>
+      )}
+
+      {d && (
+        <>
+          <Card style={{ padding: 12, marginBottom: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              {stats.map(([k, v]) => (
+                <div key={k} style={{ textAlign: 'center' }}>
+                  <div style={{ fontFamily: F.display, fontSize: 30, color: C.navy, lineHeight: 1.1 }}>{v}</div>
+                  <div style={{ fontFamily: F.body, fontSize: 12, fontWeight: 700, color: C.inkSoft }}>{tx(k)}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <AnalyticsSection title={tx('an_games_h')}>
+            <UsageBar label={tx('an_started')} value={d.games.started} max={Math.max(d.games.started, d.games.finished, d.games.abandoned)} />
+            <UsageBar label={tx('an_finished')} value={d.games.finished} max={Math.max(d.games.started, d.games.finished, d.games.abandoned)} />
+            <UsageBar label={tx('an_abandoned')} value={d.games.abandoned} max={Math.max(d.games.started, d.games.finished, d.games.abandoned)} />
+          </AnalyticsSection>
+
+          <AnalyticsSection title={tx('an_used_h')}>
+            {used.length === 0
+              ? <div style={bodyStyle}>{tx('an_empty')}</div>
+              : used.map(id => <UsageBar key={id} label={label(id)} value={d.clicks[id]} max={d.clicks[used[0]]} />)}
+          </AnalyticsSection>
+
+          {used.length > 0 && unused.length > 0 && (
+            <AnalyticsSection title={tx('an_unused_h', { n: unused.length })} hint={tx('an_unused_hint')}>
+              <ul style={{ margin: 0, paddingLeft: 18, textAlign: 'left', fontFamily: F.body, fontSize: 13, color: C.navy, lineHeight: 1.7 }}>
+                {unused.map(id => <li key={id}>{label(id)}</li>)}
+              </ul>
+            </AnalyticsSection>
+          )}
+
+          {d.screens.length > 0 && (
+            <AnalyticsSection title={tx('an_screens_h')} hint={tx('an_screens_hint')}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: F.body, fontSize: 13, color: C.navy }}>
+                <thead><tr style={{ color: C.inkSoft, fontSize: 12 }}>
+                  {['an_col_screen', 'an_col_views', 'an_col_time', 'an_col_quick'].map((k, i) => (
+                    <th key={k} scope="col" style={{ textAlign: i ? 'right' : 'left', padding: '4px 0 6px 6px', fontWeight: 700 }}>{tx(k)}</th>
+                  ))}
+                </tr></thead>
+                <tbody>{d.screens.map(s => (
+                  <tr key={s.name} style={{ borderTop: `1px solid ${C.navy}25` }}>
+                    <th scope="row" style={{ textAlign: 'left', padding: '7px 0 7px 6px', fontWeight: 700 }}>{screenLabel(s.name)}</th>
+                    <td style={{ textAlign: 'right' }}>{s.views}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtSecs(s.median_secs)}</td>
+                    <td style={{ textAlign: 'right' }}>{s.quick}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </AnalyticsSection>
+          )}
+
+          {d.recent.length > 0 && (
+            <AnalyticsSection title={tx('an_paths_h')}>
+              {d.recent.map((v, i) => (
+                <div key={`${v.started_at}-${i}`} style={{ borderTop: i ? `1px solid ${C.navy}25` : 'none', padding: i ? '8px 0' : '0 0 8px' }}>
+                  <div style={{ fontFamily: F.body, fontSize: 12, color: C.inkSoft }}>{fmtDate(v.started_at, lang)} · {tx('an_clicks', { n: v.clicks })}</div>
+                  <div style={{ fontFamily: F.body, fontSize: 13, fontWeight: 600, color: C.navy, lineHeight: 1.5 }}>
+                    {v.screens.slice(0, 20).map(screenLabel).join(' → ')}{v.screens.length > 20 ? ' → …' : ''}
+                  </div>
+                </div>
+              ))}
+            </AnalyticsSection>
+          )}
+
+          <div style={{ fontFamily: F.body, fontSize: 13, fontWeight: 600, color: C.navyDark, textAlign: 'center', lineHeight: 1.5 }}>
+            {d.first_event ? tx('an_since', { date: fmtDate(d.first_event, lang) }) : tx('an_empty')}
+          </div>
+        </>
+      )}
+    </PageBg>
+  );
+}
+
 // ═══════ APP ═══════
 export default function App() {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem('flip7_lang') || 'es'; } catch { return 'es'; } });
@@ -3541,6 +3696,17 @@ export default function App() {
     return () => sub?.subscription?.unsubscribe();
   }, []);
   const canEdit = !!session;
+
+  // Solo decide si se muestra el botón: quién puede leer los datos lo controla la base (analytics_summary).
+  const userId = session?.user?.id ?? null;
+  const [adminUserId, setAdminUserId] = useState(null);
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    supabase.rpc('is_admin').then(({ data: ok }) => { if (alive && ok === true) setAdminUserId(userId); });
+    return () => { alive = false; };
+  }, [userId]);
+  const isAdmin = !!userId && adminUserId === userId;
   const openAuth = () => setAuthOpen(true);
 
   const [screen, setScreen] = useState('home');
@@ -3556,6 +3722,12 @@ export default function App() {
   const [deletingPlayer, setDeletingPlayer] = useState(false);
   const [renamingPlayer, setRenamingPlayer] = useState(false);
   const wakeLockRef = useRef(null);
+
+  useEffect(() => startAnalytics({ url: SUPABASE_URL, key: SUPABASE_ANON_KEY }), []);
+  useEffect(() => { setAnalyticsLang(lang); }, [lang]);
+  useEffect(() => {
+    if (!loading && screen !== 'analytics') trackScreen(screen);
+  }, [screen, loading]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -3632,6 +3804,7 @@ export default function App() {
     setScores(Object.fromEntries(selected.map(p => [p, ''])));
     setTargetPickerOpen(false);
     setScreen('game');
+    trackGame('start');
   };
 
   const closeRound = async () => {
@@ -3675,6 +3848,7 @@ export default function App() {
       setCompletedGame(savedGame);
       setGame(null);
       setScreen('gameover');
+      trackGame('finish');
       return { status: 'finished' };
     }
     setGame(gameAfter);
@@ -3795,7 +3969,7 @@ export default function App() {
         ::-webkit-scrollbar { display: none; }
         input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
       `}</style>
-      {screen === 'home' && <HomeScreen data={data} lang={lang} setLang={setLang} tx={tx} session={session} onOpenAuth={openAuth} onNewGame={() => { setSelected([]); setScreen('setup'); }} onRankings={() => setScreen('rankings')} onHistory={() => setScreen('history')} onPlayers={() => setScreen('players')} onRules={() => { setRulesFromGame(false); setScreen('rules'); }} />}
+      {(screen === 'home' || (screen === 'analytics' && !isAdmin)) && <HomeScreen data={data} lang={lang} setLang={setLang} tx={tx} session={session} onOpenAuth={openAuth} onAnalytics={isAdmin ? () => setScreen('analytics') : null} onNewGame={() => { setSelected([]); setScreen('setup'); }} onRankings={() => setScreen('rankings')} onHistory={() => setScreen('history')} onPlayers={() => setScreen('players')} onRules={() => { setRulesFromGame(false); setScreen('rules'); }} />}
       {screen === 'setup' && (
         <SetupScreen data={data} selected={selected} setSelected={setSelected} onStart={openTargetPicker} onBack={() => setScreen('home')} onSavePlayer={savePlayerName} tx={tx} session={session} onRequireAuth={openAuth} />
       )}
@@ -3808,7 +3982,7 @@ export default function App() {
           tx={tx}
         />
       )}
-      {screen === 'game' && game && <GameScreen game={game} scores={scores} setScores={setScores} onCloseRound={closeRound} onAbandon={goHome} onChangeTarget={changeTarget} onResetGame={resetGame} onAddPlayer={addPlayerMidGame} onModifyRound={modifyRound} onSetTiebreakMode={setTiebreakMode} onViewRules={() => { setRulesFromGame(true); setScreen('rules'); }} existingPlayers={Object.keys(data.players)} tx={tx} lang={lang} />}
+      {screen === 'game' && game && <GameScreen game={game} scores={scores} setScores={setScores} onCloseRound={closeRound} onAbandon={() => { trackGame('abandon'); goHome(); }} onChangeTarget={changeTarget} onResetGame={resetGame} onAddPlayer={addPlayerMidGame} onModifyRound={modifyRound} onSetTiebreakMode={setTiebreakMode} onViewRules={() => { setRulesFromGame(true); setScreen('rules'); }} existingPlayers={Object.keys(data.players)} tx={tx} lang={lang} />}
       {screen === 'gameover' && completedGame && <GameOverScreen game={completedGame} onHome={goHome} onRematchSame={rematchSame} onRematchEdit={() => setEditPlayersOpen(true)} tx={tx} />}
       {editPlayersOpen && completedGame && (
         <EditPlayersOverlay
@@ -3822,6 +3996,7 @@ export default function App() {
       )}
       {screen === 'rankings' && <RankingsScreen data={data} onBack={() => setScreen('home')} tx={tx} lang={lang} />}
       {screen === 'history' && <HistoryScreen data={data} onBack={() => setScreen('home')} onDelete={deleteGame} tx={tx} lang={lang} canEdit={canEdit} onRequireAuth={openAuth} />}
+      {screen === 'analytics' && isAdmin && <AnalyticsScreen onBack={() => setScreen('home')} tx={tx} lang={lang} />}
       {authOpen && <AuthOverlay session={session} onClose={() => setAuthOpen(false)} tx={tx} playerNames={Object.keys(data.players)} />}
       {deletingPlayer && (
         <Overlay>
